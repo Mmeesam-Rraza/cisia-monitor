@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CISIA Slot Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: #2a2a3a;
+    --accent: #00ff88;
+    --accent2: #ff6b35;
+    --accent3: #4d9fff;
+    --text: #e8e8f0;
+    --text-dim: #6b6b80;
+    --danger: #ff4466;
+    --success: #00ff88;
+    --warning: #ffaa00;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 40px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: gap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    animation: pulse-glow 2s infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,255,136,0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(0,255,136,0); }
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+
+  .status-dot.active {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: blink 1s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: rgba(0,255,136,0.3); }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 18px;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,255,136,0.1);
+  }
+
+  input::placeholder { color: var(--text-dim); }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+
+  /* Buttons */
+  .btn {
+    padding: 13px 28px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    width: 100%;
+    font-size: 1rem;
+  }
+
+  .btn-primary:hover {
+    background: #00e67a;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(0,255,136,0.3);
+  }
+
+  .btn-primary:disabled {
+    background: var(--border);
+    color: var(--text-dim);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    padding: 6px 14px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+  }
+
+  .btn-danger:hover { background: rgba(255,68,102,0.1); }
+
+  .btn-sm {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+  }
+
+  .btn-sm:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* Monitors list */
+  .monitor-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .monitor-info { flex: 1; min-width: 200px; }
+  .monitor-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+  .monitor-url {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    word-break: break-all;
+  }
+
+  .monitor-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+
+  .badge-active { background: rgba(0,255,136,0.15); color: var(--accent); }
+  .badge-paused { background: rgba(107,107,128,0.2); color: var(--text-dim); }
+  .badge-changed { background: rgba(255,107,53,0.2); color: var(--accent2); animation: flash 0.5s ease 3; }
+  .badge-checking { background: rgba(77,159,255,0.15); color: var(--accent3); }
+
+  @keyframes flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .monitor-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* Log */
+  .log-container {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    max-height: 280px;
+    overflow-y: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+  }
+
+  .log-entry {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    animation: slideIn 0.2s ease;
+  }
+
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-time { color: var(--text-dim); white-space: nowrap; min-width: 90px; }
+  .log-msg { color: var(--text); flex: 1; }
+  .log-msg.success { color: var(--success); }
+  .log-msg.warning { color: var(--warning); }
+  .log-msg.error { color: var(--danger); }
+  .log-msg.info { color: var(--accent3); }
+
+  /* Alert popup */
+  .alert-popup {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--accent2);
+    border-radius: 14px;
+    padding: 20px 24px;
+    max-width: 340px;
+    z-index: 9999;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transform: translateX(400px);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .alert-popup.show { transform: translateX(0); }
+
+  .alert-popup-title {
+    font-weight: 800;
+    font-size: 1rem;
+    margin-bottom: 6px;
+    color: var(--accent2);
+  }
+
+  .alert-popup-msg { font-size: 0.85rem; color: var(--text-dim); line-height: 1.5; }
+
+  /* Stats row */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 500px) { .stats { grid-template-columns: 1fr; } }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 0.9rem; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Info box */
+  .info-box {
+    background: rgba(77,159,255,0.08);
+    border: 1px solid rgba(77,159,255,0.25);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.8rem;
+    color: var(--accent3);
+    margin-bottom: 18px;
+    line-height: 1.6;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    cursor: pointer;
+  }
+
+  .checkbox-row input[type=checkbox] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  .checkbox-row span { font-size: 0.85rem; color: var(--text); }
+
+  select option { background: var(--surface2); }
+
+  .last-check {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+  }
+
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 1px;
+    transition: width 1s linear;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">👁</div>
+      <div>
+        <h1>CISIA <span>Monitor</span></h1>
+        <div style="font-size:0.75rem;color:var(--text-dim);font-family:'Space Mono',monospace">Slot Availability Tracker</div>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot" id="globalDot"></div>
+      <span id="globalStatus">Idle</span>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-label">Monitors</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statChecks">0</div>
+      <div class="stat-label">Checks Done</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statChanges" style="color:var(--accent2)">0</div>
+      <div class="stat-label">Changes Found</div>
+    </div>
+  </div>
+
+  <!-- Add Monitor Form -->
+  <div class="card">
+    <div class="card-title">➕ Add New Monitor</div>
+
+    <div class="info-box">
+      ⚠️ CISIA uses CORS restrictions. This tool monitors the page via a proxy service. Paste the exact CISIA slot page URL below. The tool checks if specific keywords appear/disappear on the page.
+    </div>
+
+    <label>Monitor Name</label>
+    <input type="text" id="monName" placeholder="e.g. CISIA TOLC-E Milano">
+
+    <label>Page URL to Monitor</label>
+    <input type="url" id="monUrl" placeholder="https://www.cisiaonline.it/...">
+
+    <label>Keyword to Watch (slot opens when this text appears)</label>
+    <input type="text" id="monKeyword" placeholder="e.g. Disponibile, Available, Prenota, slot">
+
+    <div class="row">
+      <div>
+        <label>Check Interval</label>
+        <select id="monInterval">
+          <option value="60">Every 1 minute</option>
+          <option value="120">Every 2 minutes</option>
+          <option value="300">Every 5 minutes</option>
+          <option value="600">Every 10 minutes</option>
+          <option value="1800">Every 30 minutes</option>
+        </select>
+      </div>
+      <div>
+        <label>Proxy Service</label>
+        <select id="monProxy">
+          <option value="allorigins">AllOrigins (Recommended)</option>
+          <option value="corsproxy">corsproxy.io</option>
+          <option value="direct">Direct (may fail)</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Your Email (for email alerts)</label>
+    <input type="email" id="monEmail" placeholder="your@email.com — uses EmailJS">
+
+    <label>EmailJS Service ID (optional)</label>
+    <input type="text" id="emailjsService" placeholder="service_xxxxxxx">
+
+    <label>EmailJS Template ID (optional)</label>
+    <input type="text" id="emailjsTemplate" placeholder="template_xxxxxxx">
+
+    <label>EmailJS Public Key (optional)</label>
+    <input type="text" id="emailjsKey" placeholder="your_public_key">
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="monNotif" checked>
+      <span>Browser Push Notifications</span>
+    </label>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="monSound" checked>
+      <span>Alert Sound on Change</span>
+    </label>
+
+    <button class="btn btn-primary" onclick="addMonitor()">🚀 Start Monitoring</button>
+  </div>
+
+  <!-- Active Monitors -->
+  <div class="card">
+    <div class="card-title">📡 Active Monitors</div>
+    <div id="monitorsList"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No monitors yet. Add one above.</div></div></div>
+  </div>
+
+  <!-- Live Log -->
+  <div class="card">
+    <div class="card-title">📋 Live Log</div>
+    <div class="log-container" id="logContainer">
+      <div class="log-entry">
+        <span class="log-time">--:--:--</span>
+        <span class="log-msg info">System ready. Add a monitor to begin.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alert Popup -->
+<div class="alert-popup" id="alertPopup">
+  <div class="alert-popup-title" id="alertTitle">🔔 Change Detected!</div>
+  <div class="alert-popup-msg" id="alertMsg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let monitors = JSON.parse(localStorage.getItem('cisia_monitors') || '[]');
+let timers = {};
+let totalChecks = 0;
+let totalChanges = 0;
+let notifPermission = false;
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.onload = () => {
+  requestNotifPermission();
+  renderMonitors();
+  updateStats();
+  // Restart active monitors
+  monitors.forEach(m => { if (m.active) startMonitor(m.id); });
+  log('System initialized', 'info');
+};
+
+async function requestNotifPermission() {
+  if ('Notification' in window) {
+    const perm = await Notification.requestPermission();
+    notifPermission = perm === 'granted';
+    if (notifPermission) log('Push notifications enabled ✓', 'success');
+  }
+}
+
+// ─── Add Monitor ──────────────────────────────────────────────────────────────
+function addMonitor() {
+  const name = document.getElementById('monName').value.trim();
+  const url = document.getElementById('monUrl').value.trim();
+  const keyword = document.getElementById('monKeyword').value.trim();
+  const interval = parseInt(document.getElementById('monInterval').value);
+  const email = document.getElementById('monEmail').value.trim();
+  const proxy = document.getElementById('monProxy').value;
+  const notif = document.getElementById('monNotif').checked;
+  const sound = document.getElementById('monSound').checked;
+  const ejsService = document.getElementById('emailjsService').value.trim();
+  const ejsTemplate = document.getElementById('emailjsTemplate').value.trim();
+  const ejsKey = document.getElementById('emailjsKey').value.trim();
+
+  if (!name || !url || !keyword) {
+    alert('Please fill in Name, URL, and Keyword.');
+    return;
+  }
+
+  const monitor = {
+    id: Date.now().toString(),
+    name, url, keyword, interval, email, proxy,
+    notif, sound, ejsService, ejsTemplate, ejsKey,
+    active: true,
+    lastContent: null,
+    lastCheck: null,
+    lastStatus: 'checking',
+    checks: 0
+  };
+
+  monitors.push(monitor);
+  save();
+  renderMonitors();
+  updateStats();
+  startMonitor(monitor.id);
+  log(`Monitor added: "${name}"`, 'info');
+
+  // Clear form
+  ['monName','monUrl','monKeyword','monEmail','emailjsService','emailjsTemplate','emailjsKey']
+    .forEach(id => document.getElementById(id).value = '');
+}
+
+// ─── Start/Stop Monitor ───────────────────────────────────────────────────────
+function startMonitor(id) {
+  const m = getMonitor(id);
+  if (!m) return;
+  m.active = true;
+  m.lastStatus = 'checking';
+  save();
+  renderMonitors();
+  setGlobalStatus(true);
+
+  // Immediate first check
+  checkMonitor(id);
+
+  // Interval checks
+  if (timers[id]) clearInterval(timers[id]);
+  timers[id] = setInterval(() => checkMonitor(id), m.interval * 1000);
+}
+
+function pauseMonitor(id) {
+  if (timers[id]) { clearInterval(timers[id]); delete timers[id]; }
+  const m = getMonitor(id);
+  if (m) { m.active = false; m.lastStatus = 'paused'; save(); renderMonitors(); }
+  log(`Monitor paused: "${m?.name}"`, 'warning');
+  setGlobalStatus(Object.keys(timers).length > 0);
+}
+
+function removeMonitor(id) {
+  if (!confirm('Remove this monitor?')) return;
+  pauseMonitor(id);
+  monitors = monitors.filter(m => m.id !== id);
+  save();
+  renderMonitors();
+  updateStats();
+}
+
+// ─── Check ────────────────────────────────────────────────────────────────────
+async function checkMonitor(id) {
+  const m = getMonitor(id);
+  if (!m || !m.active) return;
+
+  m.lastStatus = 'checking';
+  m.lastCheck = new Date().toISOString();
+  renderMonitorItem(m);
+
+  try {
+    const content = await fetchPage(m.url, m.proxy);
+    totalChecks++;
+    m.checks++;
+    updateStats();
+
+    const hasKeyword = content.toLowerCase().includes(m.keyword.toLowerCase());
+    const prevKeyword = m.lastContent
+      ? m.lastContent.toLowerCase().includes(m.keyword.toLowerCase())
+      : null;
+
+    m.lastContent = content;
+    m.lastStatus = 'active';
+
+    if (hasKeyword && prevKeyword === false) {
+      // SLOT APPEARED!
+      m.lastStatus = 'changed';
+      totalChanges++;
+      updateStats();
+      log(`🔥 SLOT OPEN! "${m.name}" — keyword "${m.keyword}" found!`, 'success');
+      triggerAlert(m);
+    } else if (!hasKeyword && prevKeyword === true) {
+      log(`Keyword disappeared on "${m.name}" — slot may have closed`, 'warning');
+    } else if (prevKeyword === null) {
+      log(`First check "${m.name}" — keyword ${hasKeyword ? 'FOUND ✓' : 'not found yet'}`, hasKeyword ? 'success' : 'info');
+    } else {
+      log(`Checked "${m.name}" — no change`, 'info');
+    }
+
+  } catch (e) {
+    m.lastStatus = 'active';
+    log(`Error checking "${m.name}": ${e.message}`, 'error');
+  }
+
+  save();
+  renderMonitorItem(m);
+}
+
+// ─── Fetch Page ───────────────────────────────────────────────────────────────
+async function fetchPage(url, proxy) {
+  let fetchUrl;
+  if (proxy === 'allorigins') {
+    fetchUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}&timestamp=${Date.now()}`;
+  } else if (proxy === 'corsproxy') {
+    fetchUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
+  } else {
+    fetchUrl = url;
+  }
+
+  const res = await fetch(fetchUrl, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  if (proxy === 'allorigins') {
+    const data = await res.json();
+    return data.contents || '';
+  }
+  return await res.text();
+}
+
+// ─── Alert ────────────────────────────────────────────────────────────────────
+function triggerAlert(m) {
+  // Browser notification
+  if (m.notif && notifPermission) {
+    new Notification(`🔔 CISIA Slot Available!`, {
+      body: `"${m.name}" — keyword "${m.keyword}" detected!\nGo book now!`,
+      icon: '👁',
+      requireInteraction: true
+    });
+  }
+
+  // Sound
+  if (m.sound) playAlertSound();
+
+  // Popup
+  showPopup(`🔥 ${m.name}`, `Slot keyword "${m.keyword}" DETECTED! Open CISIA and book now!`);
+
+  // Email
+  if (m.email && m.ejsService && m.ejsTemplate && m.ejsKey) {
+    sendEmail(m);
+  } else if (m.email) {
+    log(`Email configured but EmailJS keys missing — notification skipped`, 'warning');
+  }
+}
+
+function playAlertSound() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  [523, 659, 784, 1047].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.3);
+    osc.start(ctx.currentTime + i * 0.15);
+    osc.stop(ctx.currentTime + i * 0.15 + 0.3);
+  });
+}
+
+function showPopup(title, msg) {
+  const el = document.getElementById('alertPopup');
+  document.getElementById('alertTitle').textContent = title;
+  document.getElementById('alertMsg').textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 8000);
+}
+
+async function sendEmail(m) {
+  try {
+    emailjs.init(m.ejsKey);
+    await emailjs.send(m.ejsService, m.ejsTemplate, {
+      to_email: m.email,
+      monitor_name: m.name,
+      keyword: m.keyword,
+      page_url: m.url,
+      detected_at: new Date().toLocaleString()
+    });
+    log(`Email sent to ${m.email} ✓`, 'success');
+  } catch (e) {
+    log(`Email failed: ${e.text || e.message}`, 'error');
+  }
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function renderMonitors() {
+  const el = document.getElementById('monitorsList');
+  if (monitors.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No monitors yet. Add one above.</div></div>';
+    return;
+  }
+  el.innerHTML = monitors.map(m => monitorHTML(m)).join('');
+}
+
+function renderMonitorItem(m) {
+  const el = document.getElementById(`mon-${m.id}`);
+  if (el) el.outerHTML = monitorHTML(m);
+}
+
+function monitorHTML(m) {
+  const statusBadge = {
+    active: '<span class="badge badge-active">● ACTIVE</span>',
+    paused: '<span class="badge badge-paused">⏸ PAUSED</span>',
+    checking: '<span class="badge badge-checking">⟳ CHECKING</span>',
+    changed: '<span class="badge badge-changed">🔥 CHANGED!</span>',
+  }[m.lastStatus] || '';
+
+  const lastCheck = m.lastCheck
+    ? `Last check: ${new Date(m.lastCheck).toLocaleTimeString()}`
+    : 'Not checked yet';
+
+  const btnLabel = m.active ? 'Pause' : 'Resume';
+  const btnAction = m.active ? `pauseMonitor('${m.id}')` : `startMonitor('${m.id}')`;
+
+  return `
+    <div class="monitor-item" id="mon-${m.id}">
+      <div class="monitor-info">
+        <div class="monitor-name">${m.name}</div>
+        <div class="monitor-url">${m.url}</div>
+        <div class="monitor-meta">
+          ${statusBadge}
+          <span class="badge" style="background:rgba(77,159,255,0.1);color:var(--accent3)">🔑 "${m.keyword}"</span>
+          <span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text-dim)">⏱ ${formatInterval(m.interval)}</span>
+        </div>
+        <div class="last-check" style="margin-top:8px">${lastCheck} • ${m.checks} checks</div>
+      </div>
+      <div class="monitor-actions">
+        <button class="btn btn-sm" onclick="${btnAction}">${btnLabel}</button>
+        <button class="btn btn-danger" onclick="removeMonitor('${m.id}')">✕</button>
+      </div>
+    </div>
+  `;
+}
+
+function formatInterval(s) {
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${s/60}m`;
+  return `${s/3600}h`;
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = monitors.length;
+  document.getElementById('statChecks').textContent = totalChecks;
+  document.getElementById('statChanges').textContent = totalChanges;
+}
+
+function setGlobalStatus(active) {
+  document.getElementById('globalDot').className = 'status-dot' + (active ? ' active' : '');
+  document.getElementById('globalStatus').textContent = active ? 'Monitoring' : 'Idle';
+}
+
+// ─── Log ──────────────────────────────────────────────────────────────────────
+function log(msg, type = 'info') {
+  const el = document.getElementById('logContainer');
+  const time = new Date().toLocaleTimeString();
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${time}</span><span class="log-msg ${type}">${msg}</span>`;
+  el.insertBefore(entry, el.firstChild);
+  // Keep max 100 entries
+  while (el.children.length > 100) el.removeChild(el.lastChild);
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function getMonitor(id) { return monitors.find(m => m.id === id); }
+function save() { localStorage.setItem('cisia_monitors', JSON.stringify(monitors)); }
+</script>
+</body>
+</html>
